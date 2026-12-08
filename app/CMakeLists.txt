@@ -37,6 +37,7 @@ if(MEND_BUILD_PLUGINS)
         set(icns "${CMAKE_CURRENT_SOURCE_DIR}/resources/mend.icns")
         target_sources(MendEditor PRIVATE ${icns})
         set_source_files_properties(${icns} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+        target_sources(MendEditor PRIVATE src/MacScreen.cpp)
         target_link_libraries(MendEditor PRIVATE "-framework CoreGraphics")
         set_target_properties(MendEditor PROPERTIES
             # our own Info.plist: CMake's default doesn't declare Retina support

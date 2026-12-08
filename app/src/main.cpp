@@ -9,9 +9,7 @@
 #include <exception>
 
 #ifdef __APPLE__
-// after our own headers: it brings in MacTypes.h, whose global Point and Rect
-// would otherwise clash with names used in them
-#include <CoreGraphics/CoreGraphics.h>
+bool mendMainScreenSizePoints(double& width, double& height); // MacScreen.cpp
 #endif
 
 #ifdef _WIN32
@@ -83,11 +81,10 @@ static int mendMain(int argc, char** argv)
     {
         // Keep the first window on the screen (sizes are in pixels; the
         // margins leave room for the menu bar, the Dock and the title bar).
-        const CGRect r = CGDisplayBounds(CGMainDisplayID());
+        double sw = 0.0, sh = 0.0;
         const double sf = window.getScaleFactor() > 0.0 ? window.getScaleFactor() : 1.0;
-        if (r.size.width > 200 && r.size.height > 200)
-            window.setMaxInitialSize(static_cast<uint>((r.size.width - 40) * sf),
-                                     static_cast<uint>((r.size.height - 140) * sf));
+        if (mendMainScreenSizePoints(sw, sh))
+            window.setMaxInitialSize(static_cast<uint>((sw - 40) * sf), static_cast<uint>((sh - 140) * sf));
     }
 #endif
     window.showAtDefaultSize();
