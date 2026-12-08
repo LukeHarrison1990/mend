@@ -2,10 +2,31 @@
 // Copyright (c) 2026 Luke Harrison and Mend contributors
 
 #include "DistrhoPlugin.hpp"
+
+#include <atomic>
+
+#include "mend/Denormals.hpp"
 #include "VoiceParams.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <mutex>
+#include <vector>
+
+namespace {
+// Live Voice plugins in this process, so the UI can check an instance pointer
+// before using it. The lock is held while the UI copies the readout.
+std::mutex& liveMutex()
+{
+    static std::mutex m;
+    return m;
+}
+std::vector<const void*>& liveInstances()
+{
+    static std::vector<const void*> v;
+    return v;
+}
+}
 
 START_NAMESPACE_DISTRHO
 
@@ -17,6 +38,15 @@ public:
         for (unsigned i = 0; i < kParamCount; ++i)
             values_[i] = kVoiceParams[i].def;
         prepare();
+        std::lock_guard<std::mutex> l(liveMutex());
+        liveInstances().push_back(static_cast<Plugin*>(this));
+    }
+
+    ~VoicePlugin() override
+    {
+        std::lock_guard<std::mutex> l(liveMutex());
+        auto& v = liveInstances();
+        v.erase(std::remove(v.begin(), v.end(), static_cast<const void*>(static_cast<Plugin*>(this))), v.end());
     }
 
 protected:
@@ -28,7 +58,7 @@ protected:
     const char* getMaker() const override { return "Mend"; }
     const char* getHomePage() const override { return "https://github.com/LukeHarrison1990/mend"; }
     const char* getLicense() const override { return "MIT"; }
-    uint32_t getVersion() const override { return d_version(0, 10, 1); }
+    uint32_t getVersion() const override { return d_version(0, 10, 2); }
 
     void initAudioPort(bool input, uint32_t index, AudioPort& port) override
     {
@@ -61,7 +91,10 @@ protected:
         if (index >= kVoiceFirstOutput)
             return;
         values_[index] = value;
-        pushSettings();
+        // Applied on the audio thread at the start of the next block: Audio
+        // Unit hosts set parameters from their main thread while audio runs,
+        // and changing the processor there raced with run().
+        settingsDirty_.store(true, std::memory_order_release);
     }
 
     void activate() override { prepare(); }
@@ -69,6 +102,9 @@ protected:
 
     void run(const float** inputs, float** outputs, uint32_t frames) override
     {
+        const mend::ScopedNoDenormals noDenormals;
+        if (settingsDirty_.exchange(false, std::memory_order_acquire))
+            pushSettings();
         dsp_.process(inputs, outputs, DISTRHO_PLUGIN_NUM_INPUTS, static_cast<int>(frames));
     }
 
@@ -97,6 +133,7 @@ public:
 
 private:
     float values_[kParamCount] = {};
+    std::atomic<bool> settingsDirty_ { false };
     mend::VoiceClean dsp_;
 
     DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(VoicePlugin)
@@ -106,7 +143,24 @@ Plugin* createPlugin() { return new VoicePlugin(); }
 
 END_NAMESPACE_DISTRHO
 
-const mend::VoiceClean::Readout* mend::voiceReadout(void* pluginInstance)
+bool mend::voiceReadout(void* pluginInstance, VoiceReadoutValues& out)
 {
-    return pluginInstance != nullptr ? &static_cast<DISTRHO_NAMESPACE::VoicePlugin*>(pluginInstance)->readout() : nullptr;
+    if (pluginInstance == nullptr)
+        return false;
+    std::lock_guard<std::mutex> l(liveMutex());
+    const auto& v = liveInstances();
+    if (std::find(v.begin(), v.end(), static_cast<const void*>(pluginInstance)) == v.end())
+        return false;
+    // DPF's instance pointer is the Plugin base of our VoicePlugin
+    const auto* plugin = static_cast<DISTRHO_NAMESPACE::VoicePlugin*>(static_cast<DISTRHO_NAMESPACE::Plugin*>(pluginInstance));
+    const auto& r = plugin->readout();
+    out.stage[0] = r.levelDb.load();
+    out.stage[1] = r.deMudDb.load();
+    out.stage[2] = r.clarityDb.load();
+    out.stage[3] = r.resonanceDb.load();
+    out.stage[4] = r.compressDb.load();
+    out.stage[5] = r.deEssDb.load();
+    out.stage[6] = r.limitDb.load();
+    out.outputPeakDb = r.outputPeakDb.load();
+    return true;
 }

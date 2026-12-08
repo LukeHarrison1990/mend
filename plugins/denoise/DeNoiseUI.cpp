@@ -75,10 +75,10 @@ protected:
 
     void idleTick() override
     {
-        if (display_ == nullptr)
-            display_ = denoise_registry::find(getPluginInstancePointer());
-        if (display_ != nullptr)
-            display_->read(in_, out_, noise_, bins_, fft_, fs_);
+        // Looked up (and read) under the registry's lock every time, so the
+        // plugin can't be destroyed in between, and a pointer from a plugin
+        // running in another process is never dereferenced.
+        denoise_registry::read(getPluginInstancePointer(), in_, out_, noise_, bins_, fft_, fs_);
     }
 
     // Per-bin power to dB, with a full-scale sine at about 0 dB.
@@ -207,7 +207,6 @@ protected:
     }
 
 private:
-    DeNoiseDisplay* display_ = nullptr;
     std::vector<float> in_, out_, noise_, colIn_, colOut_, colNoise_;
     int bins_ = 0, fft_ = 2048;
     double fs_ = 48000.0;

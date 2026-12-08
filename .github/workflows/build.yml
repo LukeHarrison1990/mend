@@ -74,6 +74,32 @@ jobs:
           scripts/package.sh build macos ${{ steps.version.outputs.version }} dist
           bash installer/macos/build-pkg.sh dist/Mend-${{ steps.version.outputs.version }}-macos ${{ steps.version.outputs.version }} dist
 
+      # Apple's validation, as Logic runs it before showing a plugin. Reported
+      # as errors on the run but doesn't stop the Mac downloads being built.
+      - name: Validate Audio Units (macOS)
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        run: |
+          stage=dist/Mend-${{ steps.version.outputs.version }}-macos
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "$stage"/AU/*.component ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          sleep 2
+          auval -a | grep -i mend || true
+          failed=0
+          for info in plugins/*/DistrhoPluginInfo.h; do
+            id=$(sed -n 's/^#define DISTRHO_PLUGIN_UNIQUE_ID *\([A-Za-z0-9]\{4\}\).*/\1/p' "$info")
+            [ -n "$id" ] || continue
+            if auval -strict -v aufx "$id" Mend > "auval-$id.txt" 2>&1 && grep -q "AU VALIDATION SUCCEEDED" "auval-$id.txt"; then
+              echo "auval $id: passed"
+            else
+              echo "::error::auval failed for $(dirname "$info") (aufx $id Mend)"
+              tail -40 "auval-$id.txt"
+              failed=1
+            fi
+          done
+          exit $failed
+
       - name: Build and test (Linux)
         if: runner.os == 'Linux'
         run: |

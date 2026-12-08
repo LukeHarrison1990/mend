@@ -257,6 +257,9 @@ protected:
         // the window's real resolution.
         save();
         const float s = static_cast<float>(layoutScale());
+        // centred if the window isn't the design's shape (some hosts resize
+        // freely), rather than pinned to one corner
+        translate(static_cast<float>(layoutOffsetX()), static_cast<float>(layoutOffsetY()));
         scale(s, s);
 
         drawHeader();
@@ -394,6 +397,21 @@ protected:
         return s > 0.0 ? s : 1.0;
     }
 
+    // Where the kW x kH layout sits in the window (centred), and window
+    // coordinates (mouse events) back in layout units.
+    double layoutOffsetX() const
+    {
+        const double d = getWindow().getWidth() - kW * layoutScale();
+        return d > 1.0 ? std::floor(d * 0.5) : 0.0;
+    }
+    double layoutOffsetY() const
+    {
+        const double d = getWindow().getHeight() - kH * layoutScale();
+        return d > 1.0 ? std::floor(d * 0.5) : 0.0;
+    }
+    double toLayoutX(double x) const { return (x - layoutOffsetX()) / layoutScale(); }
+    double toLayoutY(double y) const { return (y - layoutOffsetY()) / layoutScale(); }
+
     // Start every NanoVG frame at the window's real pixel size (DPF would
     // use the widget size, which can lag behind and be stretched, blurring
     // the UI). We have no child widgets, so nothing else is needed here.
@@ -412,10 +430,28 @@ protected:
         setGeometryConstraints(w, h, true); // minimum size, keep aspect ratio
         if (getWidth() != w || getHeight() != h)
             setSize(w, h);
+        appliedScale_ = sf;
     }
 
-    // e.g. the window moved to a monitor with a different scale
-    void uiScaleFactorChanged(double sf) override { applyScaleFactor(sf); }
+    // The window moved to a monitor with a different scale (on macOS also when
+    // the real screen differs from the one the window was created for). Keep
+    // the size the user chose, in points, rather than snapping back to the
+    // default size.
+    void uiScaleFactorChanged(double sf) override
+    {
+        if (sf <= 0.0)
+            return;
+        const double ratio = appliedScale_ > 0.0 ? sf / appliedScale_ : 1.0;
+        const double wantW = getWidth() * ratio, wantH = getHeight() * ratio;
+        const uint minW = static_cast<uint>(kW * sf + 0.5), minH = static_cast<uint>(kH * sf + 0.5);
+        setGeometryConstraints(minW, minH, true);
+        const uint w = std::max(minW, static_cast<uint>(wantW + 0.5));
+        const uint h = std::max(minH, static_cast<uint>(wantH + 0.5));
+        if (getWidth() != w || getHeight() != h)
+            setSize(w, h);
+        appliedScale_ = sf;
+        repaint();
+    }
 
     bool onMouse(const MouseEvent& ev) override
     {
@@ -423,7 +459,7 @@ protected:
             return audio_.isOpen();
         if (audio_.isOpen()) {
             if (ev.press)
-                audio_.mouseDown(ev.pos.getX() / layoutScale(), ev.pos.getY() / layoutScale());
+                audio_.mouseDown(toLayoutX(ev.pos.getX()), toLayoutY(ev.pos.getY()));
             repaint();
             return true;
         }
@@ -435,7 +471,7 @@ protected:
             }
             return false;
         }
-        const double x = ev.pos.getX() / layoutScale(), y = ev.pos.getY() / layoutScale();
+        const double x = toLayoutX(ev.pos.getX()), y = toLayoutY(ev.pos.getY());
         if (openSelector_ >= 0) {
             Selector& sel = selectors_[static_cast<size_t>(openSelector_)];
             for (const auto& it : selectorLayout(sel)) {
@@ -502,12 +538,12 @@ protected:
     bool onMotion(const MotionEvent& ev) override
     {
         if (audio_.isOpen()) {
-            audio_.motion(ev.pos.getX() / layoutScale(), ev.pos.getY() / layoutScale());
+            audio_.motion(toLayoutX(ev.pos.getX()), toLayoutY(ev.pos.getY()));
             repaint();
             return true;
         }
         if (openSelector_ >= 0) {
-            const double x = ev.pos.getX() / layoutScale(), y = ev.pos.getY() / layoutScale();
+            const double x = toLayoutX(ev.pos.getX()), y = toLayoutY(ev.pos.getY());
             int hover = -1;
             for (const auto& it : selectorLayout(selectors_[static_cast<size_t>(openSelector_)]))
                 if (it.index >= 0 && it.r.contains(x, y))
@@ -522,7 +558,7 @@ protected:
             return false;
         Knob& k = knobs_[dragging_];
         const double sens = (ev.mod & kModifierShift) ? 1.0 / 1000.0 : 1.0 / 200.0;
-        const double y = ev.pos.getY() / layoutScale();
+        const double y = toLayoutY(ev.pos.getY());
         const float v = k.fromNorm(static_cast<float>(dragStartNorm_ + (dragStartY_ - y) * sens));
         if (v != k.value)
             setParam(k.param, v, false);
@@ -531,7 +567,7 @@ protected:
 
     bool onScroll(const ScrollEvent& ev) override
     {
-        const double x = ev.pos.getX() / layoutScale(), y = ev.pos.getY() / layoutScale();
+        const double x = toLayoutX(ev.pos.getX()), y = toLayoutY(ev.pos.getY());
         if (audio_.isOpen()) {
             audio_.scroll(x, y, ev.delta.getY());
             repaint();
@@ -580,6 +616,8 @@ protected:
     }
 
 private:
+    double appliedScale_ = 0.0;
+
     // Standalone apps: the header pill shows the audio input and opens the
     // Audio settings. (In plugin builds these calls are stubs returning false.)
     static bool showInputPill() { return isUsingNativeAudio() && supportsAudioInput(); }

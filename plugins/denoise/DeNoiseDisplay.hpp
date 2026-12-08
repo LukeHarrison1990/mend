@@ -82,12 +82,18 @@ inline void remove(const void* key)
             return;
         }
 }
-inline DeNoiseDisplay* find(const void* key)
+// UI thread: copy the display data of the instance `key`, if it is alive in
+// this process. The lock is held while copying, so remove() (in the plugin's
+// destructor) waits for the copy to finish.
+inline bool read(const void* key, std::vector<float>& i, std::vector<float>& o, std::vector<float>& n, int& numBins,
+                 int& fft, double& fs)
 {
+    if (key == nullptr)
+        return false;
     std::lock_guard<std::mutex> l(mutex());
     for (auto& p : entries())
         if (p.first == key)
-            return p.second;
-    return nullptr;
+            return p.second->read(i, o, n, numBins, fft, fs);
+    return false;
 }
 } // namespace denoise_registry

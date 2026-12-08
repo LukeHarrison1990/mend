@@ -30,5 +30,13 @@ static constexpr unsigned kVoiceFirstOutput = kParamCount; // no output paramete
 // What each stage is doing is read straight from the processor (the plugin
 // and its UI are one object), not published as parameters.
 namespace mend {
-const VoiceClean::Readout* voiceReadout(void* pluginInstance);
+// What each stage is doing, copied for the UI. The values, in order: levelling,
+// de-mud, clarity, resonance, compression, de-ess, limiter and output peak (dB).
+struct VoiceReadoutValues {
+    float stage[7];
+    float outputPeakDb;
+};
+// False if `pluginInstance` isn't a live Voice plugin in this process (it may
+// be running in another one), so the pointer is never dereferenced blindly.
+bool voiceReadout(void* pluginInstance, VoiceReadoutValues& out);
 }

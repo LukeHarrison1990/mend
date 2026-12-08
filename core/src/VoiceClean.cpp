@@ -296,6 +296,10 @@ void VoiceClean::prepare(double sampleRate, int numChannels)
     compEnvCoef_ = coeffFor(0.010, sampleRate);
 
     mudFilter_.assign(nch_, Biquad {});
+    eqCoeffs_.reserve(kMaxEqSections);
+    eq_.assign(static_cast<size_t>(nch_), {});
+    for (auto& ch : eq_)
+        ch.reserve(kMaxEqSections);
     clar_.assign(nch_, ClarityCh {});
     const double f1 = 700.0, f2 = std::min(3500.0, sampleRate * 0.4);
     const auto lp1 = BiquadCoeffs::lowpass(sampleRate, f1, 0.70710678), hp1 = BiquadCoeffs::highpass(sampleRate, f1, 0.70710678);
@@ -380,6 +384,8 @@ void VoiceClean::design()
     if (fixedMud > 0.01)
         eqCoeffs_.push_back(BiquadCoeffs::peaking(fs_, 300.0, 0.8, dbToGain(-fixedMud)));
 
+    // capacity reserved in prepare(), so a knob move (applied on the audio
+    // thread) never allocates here
     eq_.resize(static_cast<size_t>(nch_));
     for (auto& ch : eq_) {
         if (ch.size() != eqCoeffs_.size())

@@ -2,6 +2,11 @@
 // Copyright (c) 2026 Luke Harrison and Mend contributors
 
 #include "DistrhoPlugin.hpp"
+
+#include <atomic>
+
+#include "mend/Denormals.hpp"
+#include <mutex>
 #include "DeNoiseDisplay.hpp"
 #include "DeNoiseParams.hpp"
 
@@ -41,7 +46,7 @@ protected:
     const char* getMaker() const override { return "Mend"; }
     const char* getHomePage() const override { return "https://github.com/LukeHarrison1990/mend"; }
     const char* getLicense() const override { return "MIT"; }
-    uint32_t getVersion() const override { return d_version(0, 10, 1); }
+    uint32_t getVersion() const override { return d_version(0, 10, 2); }
 
     void initAudioPort(bool input, uint32_t index, AudioPort& port) override
     {
@@ -70,7 +75,10 @@ protected:
         if (index == kHasProfile || index == kReductionNow)
             return;
         values_[index] = value;
-        pushSettings();
+        // Applied on the audio thread at the start of the next block: Audio
+        // Unit hosts set parameters from their main thread while audio runs,
+        // and changing the processor there raced with run().
+        settingsDirty_.store(true, std::memory_order_release);
     }
 
     // The learned noise profile is saved with the host's project.
@@ -86,17 +94,41 @@ protected:
     {
         if (std::strcmp(key, "profile") != 0)
             return String();
+        {
+            // a profile the host just gave us that the audio thread hasn't taken yet
+            std::lock_guard<std::mutex> l(profileMutex_);
+            if (profilePending_.load(std::memory_order_acquire))
+                return String(pendingProfile_.c_str());
+        }
         return String(dsp_.spectral().profileToString().c_str());
     }
 
+    // Audio Unit hosts restore state from their main thread while audio may be
+    // running, so the profile is handed to the audio thread rather than
+    // written into the processor here.
     void setState(const char* key, const char* value) override
     {
         if (std::strcmp(key, "profile") != 0)
             return;
-        if (value == nullptr || value[0] == '\0')
+        std::lock_guard<std::mutex> l(profileMutex_);
+        pendingProfile_ = value != nullptr ? value : "";
+        profilePending_.store(true, std::memory_order_release);
+    }
+
+    // Audio thread (or prepare(), while not processing). Never waits: if the
+    // main thread holds the lock, try again next block.
+    void applyPendingProfile()
+    {
+        if (!profilePending_.load(std::memory_order_acquire))
+            return;
+        std::unique_lock<std::mutex> l(profileMutex_, std::try_to_lock);
+        if (!l.owns_lock())
+            return;
+        if (pendingProfile_.empty())
             dsp_.spectral().clearLearnedProfile();
         else
-            dsp_.spectral().profileFromString(value);
+            dsp_.spectral().profileFromString(pendingProfile_);
+        profilePending_.store(false, std::memory_order_release);
     }
 
     void activate() override { prepare(); }
@@ -105,6 +137,10 @@ protected:
 
     void run(const float** inputs, float** outputs, uint32_t frames) override
     {
+        const mend::ScopedNoDenormals noDenormals;
+        if (settingsDirty_.exchange(false, std::memory_order_acquire))
+            pushSettings();
+        applyPendingProfile();
         dsp_.process(inputs, outputs, DISTRHO_PLUGIN_NUM_INPUTS, static_cast<int>(frames));
         const auto& sp = dsp_.spectral();
         values_[kHasProfile] = sp.hasLearnedProfile() ? 1.0f : 0.0f;
@@ -194,6 +230,7 @@ private:
                      static_cast<int>(std::max<uint32_t>(getBufferSize(), 64)));
         if (!saved.empty())
             dsp_.spectral().profileFromString(saved);
+        applyPendingProfile();
         watch_.prepare();
         pushSettings();
         // The same in both modes, so switching never moves the audio.
@@ -215,6 +252,10 @@ private:
     }
 
     float values_[kParamCount] = {};
+    std::atomic<bool> settingsDirty_ { false };
+    mutable std::mutex profileMutex_;
+    std::string pendingProfile_;
+    std::atomic<bool> profilePending_ { false };
     mend::DeNoiseEngine dsp_;
     SpectrumWatch watch_;
     std::unique_ptr<DeNoiseDisplay> display_;

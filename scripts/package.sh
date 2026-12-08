@@ -54,6 +54,18 @@ macos)
     for f in "$bin"/Mend*.app; do
         [ "$(basename "$f")" = MendEditor.app ] || cp -R "$f" "$stage/Standalone/"
     done
+    # Ad-hoc sign every bundle. The builds aren't signed with a developer ID
+    # yet, but Apple silicon Macs want at least this (Logic hides Audio Units
+    # that fail validation), and it seals each bundle's resources.
+    if command -v codesign >/dev/null; then
+        find "$stage" -maxdepth 2 \( -name '*.component' -o -name '*.vst3' -o -name '*.clap' -o -name '*.app' \) \
+            -prune -print0 | while IFS= read -r -d '' b; do
+            codesign --force --deep --sign - "$b"
+        done
+        find "$stage" -path '*.lv2/*' \( -name '*.dylib' -o -name '*.so' \) -print0 | while IFS= read -r -d '' b; do
+            codesign --force --sign - "$b"
+        done
+    fi
     ;;
 linux)
     cp "$bin/MendEditor" "$stage/"

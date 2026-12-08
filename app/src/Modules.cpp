@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Luke Harrison and Mend contributors
+#include "mend/Denormals.hpp"
 #include "Modules.hpp"
 
 #include "mend/Biquad.hpp"
@@ -502,6 +503,7 @@ void JobRunner::start(ModuleId id, int action, ModuleInput in)
     }
     running_ = true;
     thread_ = std::thread([this, id, action, in = std::move(in)] {
+        const mend::ScopedNoDenormals noDenormals;
         ModuleOutput out;
         std::string error;
         bool ok = false;

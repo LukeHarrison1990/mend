@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Luke Harrison and Mend contributors
+#include "mend/Denormals.hpp"
 #include "Renderer.hpp"
 
 #include "mend/Biquad.hpp"
@@ -151,6 +152,7 @@ void Renderer::start(const AudioBuffer& audio, size_t start, size_t length, cons
         label += " (spectral)";
     running_.store(true);
     thread_ = std::thread([this, slice = std::move(slice), pre, start, length, chain, label, band, loHz, hiHz]() {
+        const mend::ScopedNoDenormals noDenormals;
         auto out = renderRegion(slice, pre, length, chain, &cancel_, &progress_, &stage_, &mutex_);
         if (band && !out.empty() && !cancel_.load()) {
             {

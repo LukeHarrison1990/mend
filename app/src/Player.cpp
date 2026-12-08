@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Luke Harrison and Mend contributors
+#include "mend/Denormals.hpp"
 #include "Player.hpp"
 
 #include "mend/audio/AudioDevices.hpp"
@@ -30,6 +31,7 @@ Player::~Player()
 
 void Player::callback(ma_device* device, void* out, const void*, unsigned frames)
 {
+    const mend::ScopedNoDenormals noDenormals; // live preview runs the repair chain
     static_cast<Player*>(device->pUserData)->render(static_cast<float*>(out), frames);
 }
 

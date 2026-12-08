@@ -37,7 +37,10 @@ if(MEND_BUILD_PLUGINS)
         set(icns "${CMAKE_CURRENT_SOURCE_DIR}/resources/mend.icns")
         target_sources(MendEditor PRIVATE ${icns})
         set_source_files_properties(${icns} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+        target_link_libraries(MendEditor PRIVATE "-framework CoreGraphics")
         set_target_properties(MendEditor PROPERTIES
+            # our own Info.plist: CMake's default doesn't declare Retina support
+            MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/resources/editor-Info.plist.in"
             MACOSX_BUNDLE_BUNDLE_NAME "Mend Editor"
             MACOSX_BUNDLE_GUI_IDENTIFIER "audio.mend.editor"
             MACOSX_BUNDLE_ICON_FILE mend.icns

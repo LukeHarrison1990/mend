@@ -27,7 +27,11 @@ Installing the plugins
   AU:   copy to ~/Library/Audio/Plug-Ins/Components
   VST3: copy to ~/Library/Audio/Plug-Ins/VST3
   CLAP: copy to ~/Library/Audio/Plug-Ins/CLAP
+(The installer puts them in /Library/Audio/Plug-Ins instead, for all users.)
 
-These builds aren't signed or notarised yet. Open the apps with right-click >
-Open the first time. If a DAW won't load the plugins, run in Terminal:
+These builds aren't signed with a developer ID or notarised yet. Open the
+apps with right-click > Open the first time. If a DAW won't load the plugins,
+run in Terminal (both lines, for plugins copied by hand or installed):
   xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins
+  sudo xattr -dr com.apple.quarantine /Library/Audio/Plug-Ins
+Then in Logic: Settings > Plug-in Manager > Reset & Rescan Selection.

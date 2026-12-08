@@ -2,6 +2,10 @@
 // Copyright (c) 2026 Luke Harrison and Mend contributors
 
 #include "DistrhoPlugin.hpp"
+
+#include <atomic>
+
+#include "mend/Denormals.hpp"
 #include "DeCrackleParams.hpp"
 
 #include "mend/DeClick.hpp"
@@ -27,7 +31,7 @@ protected:
     const char* getMaker() const override { return "Mend"; }
     const char* getHomePage() const override { return "https://github.com/LukeHarrison1990/mend"; }
     const char* getLicense() const override { return "MIT"; }
-    uint32_t getVersion() const override { return d_version(0, 10, 1); }
+    uint32_t getVersion() const override { return d_version(0, 10, 2); }
 
     void initAudioPort(bool input, uint32_t index, AudioPort& port) override
     {
@@ -43,7 +47,10 @@ protected:
         if (index >= kDeCrackleFirstOutput)
             return;
         values_[index] = value;
-        pushSettings();
+        // Applied on the audio thread at the start of the next block: Audio
+        // Unit hosts set parameters from their main thread while audio runs,
+        // and changing the processor there raced with run().
+        settingsDirty_.store(true, std::memory_order_release);
     }
 
     void activate() override { prepare(); }
@@ -51,6 +58,9 @@ protected:
 
     void run(const float** inputs, float** outputs, uint32_t frames) override
     {
+        const mend::ScopedNoDenormals noDenormals;
+        if (settingsDirty_.exchange(false, std::memory_order_acquire))
+            pushSettings();
         dsp_.process(inputs, outputs, DISTRHO_PLUGIN_NUM_INPUTS, static_cast<int>(frames));
         values_[kInputLevel] = smoothLevel(values_[kInputLevel], blockLevel(inputs, frames));
         values_[kOutputLevel] = smoothLevel(values_[kOutputLevel], blockLevel(outputs, frames));
@@ -91,6 +101,7 @@ private:
     }
 
     float values_[kParamCount] = {};
+    std::atomic<bool> settingsDirty_ { false };
     mend::DeClick dsp_;
 
     DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(DeCracklePlugin)

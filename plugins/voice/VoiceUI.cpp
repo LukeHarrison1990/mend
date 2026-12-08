@@ -50,14 +50,13 @@ protected:
     // Read the processor's stages (fast rise, slower fall for the meters).
     void idleTick() override
     {
-        const auto* r = mend::voiceReadout(getPluginInstancePointer());
-        if (r == nullptr)
+        mend::VoiceReadoutValues r;
+        if (!mend::voiceReadout(getPluginInstancePointer(), r))
             return;
-        const float now[kStages] = { r->levelDb.load(), r->deMudDb.load(),   r->clarityDb.load(), r->resonanceDb.load(),
-                                     r->compressDb.load(), r->deEssDb.load(), r->limitDb.load() };
+        static_assert(kStages == 7, "one readout value per stage");
         for (int i = 0; i < kStages; ++i)
-            stage_[i] = now[i] > stage_[i] || i == 0 ? now[i] : stage_[i] + 0.2f * (now[i] - stage_[i]);
-        peakDb_ = r->outputPeakDb.load();
+            stage_[i] = r.stage[i] > stage_[i] || i == 0 ? r.stage[i] : stage_[i] + 0.2f * (r.stage[i] - stage_[i]);
+        peakDb_ = r.outputPeakDb;
     }
 
     std::string statusText(Color& c) override

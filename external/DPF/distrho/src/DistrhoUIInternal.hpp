@@ -286,6 +286,15 @@ public:
         uiData->window->setOffset(x, y);
     }
 
+   #if defined(DISTRHO_PLUGIN_TARGET_AU)
+    // Mend patch: the AU host resized our view (in pixels); size the window to
+    // match, within the UI's geometry constraints.
+    void setWindowSizeFromAUHost(const uint width, const uint height)
+    {
+        uiData->window->setSize(width, height);
+    }
+   #endif
+
    #if DISTRHO_UI_USES_SIZE_REQUEST
     void setWindowSizeFromHost(const uint width, const uint height)
     {

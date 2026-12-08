@@ -3,6 +3,37 @@
 All notable changes to Mend. Versions follow [Semantic Versioning](https://semver.org/);
 while below 1.0, minor versions may change plugin parameters.
 
+## 0.10.2 (2026-12-08)
+
+### Fixed
+- macOS: the plugin windows, the standalone apps and the editor now follow
+  the scale of the screen they are on. The scale was read once, from the
+  main screen, so on a Retina Mac with an ordinary external monitor (or
+  after moving a window between them) the layout could be the wrong size,
+  shifted and cut off.
+- macOS, Audio Units: when the host resizes a plugin window (Logic does),
+  the plugin now resizes with it, instead of staying the old size in the
+  top-left corner and being cut off when the window was smaller.
+- Plugins: a window that isn't the interface's own shape now shows it
+  centred rather than pinned to one corner.
+- Plugins: parameter changes and a restored De-noise profile are now
+  applied on the audio thread. Audio Unit hosts set them from their main
+  thread while audio runs, and the two could collide (glitches, and a rare
+  crash when changing Voice's microphone or character).
+- Plugins and the editor: denormal numbers are flushed to zero while
+  processing. Filters and reverb tails decaying to silence slowed Intel
+  processors right down (one EQ took 55 times longer on silence after a
+  click), which could overload the host.
+- Voice and De-noise: the plugin window no longer reads the processor
+  through a pointer it hasn't checked, which could crash in a host that
+  runs the plugin and its window separately.
+- macOS: the editor declares Retina support, opens no larger than the
+  screen, and the Mac builds are ad-hoc signed.
+
+### Added
+- The Mac build now runs Apple's Audio Unit validation (auval) on every
+  plugin, as Logic does before showing one.
+
 ## 0.10.1 (2026-11-24)
 
 ### Fixed

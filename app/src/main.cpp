@@ -8,6 +8,12 @@
 #include <cstdlib>
 #include <exception>
 
+#ifdef __APPLE__
+// after our own headers: it brings in MacTypes.h, whose global Point and Rect
+// would otherwise clash with names used in them
+#include <CoreGraphics/CoreGraphics.h>
+#endif
+
 #ifdef _WIN32
 #include <windows.h>
 #include <stdlib.h>
@@ -72,6 +78,16 @@ static int mendMain(int argc, char** argv)
     if (SystemParametersInfoA(SPI_GETWORKAREA, 0, &wa, 0)) {
         const int cap = GetSystemMetrics(SM_CYCAPTION) + 2 * GetSystemMetrics(SM_CYFRAME) + 8;
         window.setMaxInitialSize(static_cast<uint>(wa.right - wa.left - 16), static_cast<uint>(wa.bottom - wa.top - cap));
+    }
+#elif defined(__APPLE__)
+    {
+        // Keep the first window on the screen (sizes are in pixels; the
+        // margins leave room for the menu bar, the Dock and the title bar).
+        const CGRect r = CGDisplayBounds(CGMainDisplayID());
+        const double sf = window.getScaleFactor() > 0.0 ? window.getScaleFactor() : 1.0;
+        if (r.size.width > 200 && r.size.height > 200)
+            window.setMaxInitialSize(static_cast<uint>((r.size.width - 40) * sf),
+                                     static_cast<uint>((r.size.height - 140) * sf));
     }
 #endif
     window.showAtDefaultSize();

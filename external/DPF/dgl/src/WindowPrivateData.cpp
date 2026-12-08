@@ -693,6 +693,27 @@ void Window::PrivateData::onPuglConfigure(const uint width, const uint height)
 
     // always repaint after a resize
     puglObscureView(view);
+
+   #ifdef DISTRHO_OS_MAC
+    // Mend patch: on macOS the scale factor was only read when the view was
+    // created, from the main screen, and never updated. A window on another
+    // screen (a Retina laptop beside an ordinary monitor), or moved between
+    // them, then laid itself out with the wrong scale: too big and cut off,
+    // or too small. Sizes from pugl follow the real screen, so re-read the
+    // scale here and tell the window when it changes.
+    if (view != nullptr && !autoScaling)
+    {
+        const double newScaleFactor = puglGetScaleFactor(view);
+
+        const double diff = newScaleFactor - scaleFactor;
+
+        if (newScaleFactor > 0.0 && (diff > 0.01 || diff < -0.01))
+        {
+            scaleFactor = newScaleFactor;
+            self->onScaleFactorChanged(newScaleFactor);
+        }
+    }
+   #endif
 }
 
 void Window::PrivateData::onPuglExpose()

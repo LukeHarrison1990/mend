@@ -338,6 +338,27 @@ dispatchCurrentChildViewConfiguration(PuglView* const view)
   puglDispatchEvent(puglview, &exposeEvent);
 }
 
+// Mend patch: moving to a screen with a different scale (Retina and not)
+// changes our size in pixels without changing the frame, so AppKit sends no
+// resize. Re-dispatch the configuration so the drawing surface, the layout and
+// the scale factor follow.
+- (void)viewDidChangeBackingProperties
+{
+  [super viewDidChangeBackingProperties];
+
+  if (puglview->stage < PUGL_VIEW_STAGE_REALIZED) {
+    return;
+  }
+
+  if (puglview->impl->window) {
+    [puglview->impl->window dispatchCurrentConfiguration];
+  } else {
+    dispatchCurrentChildViewConfiguration(puglview);
+  }
+
+  [self setNeedsDisplay:YES];
+}
+
 - (NSSize)intrinsicContentSize
 {
   const PuglArea defaultSize = puglview->sizeHints[PUGL_DEFAULT_SIZE];

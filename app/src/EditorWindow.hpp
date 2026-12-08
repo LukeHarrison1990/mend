@@ -54,6 +54,7 @@ protected:
     bool onKeyboard(const KeyboardEvent& ev) override;
     void onFileSelected(const char* filename) override;
     void idleCallback() override;
+    void onScaleFactorChanged(double scaleFactor) override;
     void idleImpl();
 
 private:

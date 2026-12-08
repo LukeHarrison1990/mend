@@ -372,8 +372,35 @@ private:
         const double scaleFactor = fUI.getScaleFactor();
         const NSSize size = NSMakeSize(width / scaleFactor, height / scaleFactor);
 
+        fSettingSize = true;
         [fParentView setFrameSize:size];
+        fSettingSize = false;
     }
+
+public:
+    // Mend patch: the host resized our view (Logic and other hosts do when the
+    // plugin window is resized). Without this the UI kept its old size inside
+    // the new frame: pinned to the top-left corner and cut off when smaller.
+    void hostResized(const NSSize size)
+    {
+        if (fSettingSize || size.width < 2 || size.height < 2)
+            return;
+        const double scaleFactor = fUI.getScaleFactor();
+        const uint width = static_cast<uint>(size.width * scaleFactor + 0.5);
+        const uint height = static_cast<uint>(size.height * scaleFactor + 0.5);
+        if (width == fUI.getWidth() && height == fUI.getHeight())
+            return;
+        fSettingSize = true;
+        fUI.setWindowSizeFromAUHost(width, height);
+        fSettingSize = false;
+        // the UI may have kept its aspect ratio or minimum size: tell the host
+        const NSSize actual = NSMakeSize(fUI.getWidth() / scaleFactor, fUI.getHeight() / scaleFactor);
+        if (actual.width != size.width || actual.height != size.height)
+            setSize(fUI.getWidth(), fUI.getHeight());
+    }
+
+private:
+    bool fSettingSize = false;
 
     static void setSizeCallback(void* const ptr, const uint width, const uint height)
     {
@@ -431,6 +458,15 @@ using DISTRHO_NAMESPACE::d_nextSampleRate;
 - (BOOL) isFlipped
 {
   return YES;
+}
+
+// Mend patch: pass host resizes on to the UI (see DPF_UI_AU::hostResized)
+- (void) setFrameSize:(NSSize)newSize
+{
+    [super setFrameSize:newSize];
+
+    if (ui != nullptr)
+        ui->hostResized(newSize);
 }
 
 @end

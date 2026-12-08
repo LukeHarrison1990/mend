@@ -116,6 +116,7 @@ private:
     int nch_ = 1;
 
     // ---- fixed EQ -----------------------------------------------------------
+    static constexpr size_t kMaxEqSections = 16;   // 2 HP + 4 mic + 4 character + de-mud
     std::vector<BiquadCoeffs> eqCoeffs_;            // HP sections first
     std::vector<std::vector<Biquad>> eq_;           // [channel][section]
 

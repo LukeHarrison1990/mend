@@ -123,6 +123,17 @@ double EditorWindow::scale() const
     return s > 0.0 ? s : 1.0;
 }
 
+// The window moved to a screen with a different scale (macOS tells us when
+// the real screen differs from the one the window was created on). Layout is
+// in logical units, so only the minimum size needs updating; the next frame
+// lays everything out again at the new scale.
+void EditorWindow::onScaleFactorChanged(double)
+{
+    const double sf = scale();
+    setGeometryConstraints(static_cast<uint>(kMinW * sf), static_cast<uint>(kMinH * sf));
+    repaint();
+}
+
 float EditorWindow::logicalW() const { return static_cast<float>(Window::getWidth() / scale()); }
 float EditorWindow::logicalH() const { return static_cast<float>(Window::getHeight() / scale()); }
 
