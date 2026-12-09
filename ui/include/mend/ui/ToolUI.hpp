@@ -434,21 +434,15 @@ protected:
     }
 
     // The window moved to a monitor with a different scale (on macOS also when
-    // the real screen differs from the one the window was created for). Keep
-    // the size the user chose, in points, rather than snapping back to the
-    // default size.
+    // the real screen differs from the one the window was created for). The
+    // window keeps its size in points, and the layout follows its size in
+    // pixels by itself, so only the minimum size needs updating. (No resize
+    // from here: on macOS this can arrive in the middle of a redraw.)
     void uiScaleFactorChanged(double sf) override
     {
         if (sf <= 0.0)
             return;
-        const double ratio = appliedScale_ > 0.0 ? sf / appliedScale_ : 1.0;
-        const double wantW = getWidth() * ratio, wantH = getHeight() * ratio;
-        const uint minW = static_cast<uint>(kW * sf + 0.5), minH = static_cast<uint>(kH * sf + 0.5);
-        setGeometryConstraints(minW, minH, true);
-        const uint w = std::max(minW, static_cast<uint>(wantW + 0.5));
-        const uint h = std::max(minH, static_cast<uint>(wantH + 0.5));
-        if (getWidth() != w || getHeight() != h)
-            setSize(w, h);
+        setGeometryConstraints(static_cast<uint>(kW * sf + 0.5), static_cast<uint>(kH * sf + 0.5), true);
         appliedScale_ = sf;
         repaint();
     }

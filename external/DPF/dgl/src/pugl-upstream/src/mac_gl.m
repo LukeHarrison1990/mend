@@ -92,7 +92,35 @@ ensureHint(PuglView* const view, const PuglViewHint hint, const int value)
   PuglWrapperView* wrapper = (PuglWrapperView*)[self superview];
 
   [super reshape];
+  // Mend patch: views are layer-backed on current macOS, and there an
+  // NSOpenGLView's drawable doesn't always follow the view's size (seen on
+  // macOS 26: resize or full screen left the old-size surface showing the
+  // bottom-left of the layout, the rest of the window blank). Update it.
+  [[self openGLContext] update];
   [wrapper setReshaped];
+}
+
+// Mend patch: as above, for size and backing changes that don't reach reshape
+- (void)setFrameSize:(NSSize)newSize
+{
+  [super setFrameSize:newSize];
+
+  // not while being created: asking for the context then would make one
+  // before our pixel format is set
+  if ([self superview]) {
+    [[self openGLContext] update];
+    [(PuglWrapperView*)[self superview] setReshaped];
+    [self setNeedsDisplay:YES];
+  }
+}
+
+- (void)viewDidChangeBackingProperties
+{
+  [super viewDidChangeBackingProperties];
+
+  if ([self superview] && [self window]) {
+    [[self openGLContext] update];
+  }
 }
 
 - (void)drawRect:(NSRect)rect

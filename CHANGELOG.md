@@ -3,6 +3,22 @@
 All notable changes to Mend. Versions follow [Semantic Versioning](https://semver.org/);
 while below 1.0, minor versions may change plugin parameters.
 
+## 0.10.3 (2026-12-09)
+
+### Fixed
+- macOS: resizing or going full screen left the old-size drawing in one
+  corner of the window, cut off, with the rest blank. The OpenGL surface
+  now follows the window's size (the editor, the standalone apps and the
+  plugin windows).
+- macOS: the editor and the standalone apps now become the active app when
+  they open, so they get the keyboard and the menu bar (it kept showing
+  Finder), and they have a menu: Cmd+Q (which still asks about unsaved
+  changes), Cmd+H and Cmd+M.
+- macOS, Audio Units: a change in 0.10.2 could crash a host as a plugin
+  window opened or closed (seen in Audacity). Screen-scale changes are
+  now picked up at the next redraw instead, and a plugin no longer pushes
+  its own size back to a host that resizes it.
+
 ## 0.10.2 (2026-12-08)
 
 ### Fixed

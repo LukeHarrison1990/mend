@@ -340,23 +340,18 @@ dispatchCurrentChildViewConfiguration(PuglView* const view)
 
 // Mend patch: moving to a screen with a different scale (Retina and not)
 // changes our size in pixels without changing the frame, so AppKit sends no
-// resize. Re-dispatch the configuration so the drawing surface, the layout and
-// the scale factor follow.
+// resize. Mark the view reshaped so the next expose re-dispatches the
+// configuration (pugl's own path), rather than dispatching from here: AppKit
+// also calls this while the view is being inserted into a host's window or
+// torn down, when calling back into the plugin isn't safe.
 - (void)viewDidChangeBackingProperties
 {
   [super viewDidChangeBackingProperties];
 
-  if (puglview->stage < PUGL_VIEW_STAGE_REALIZED) {
-    return;
+  if (puglview && [self window]) {
+    reshaped = true;
+    [self setNeedsDisplay:YES];
   }
-
-  if (puglview->impl->window) {
-    [puglview->impl->window dispatchCurrentConfiguration];
-  } else {
-    dispatchCurrentChildViewConfiguration(puglview);
-  }
-
-  [self setNeedsDisplay:YES];
 }
 
 - (NSSize)intrinsicContentSize
@@ -1068,6 +1063,56 @@ flagDiffers(const uint32_t lhs, const uint32_t rhs, const uint32_t mask)
 
 @end
 
+// Mend patch: bring a standalone app to the front. activateIgnoringOtherApps:
+// is deprecated and largely ignored from macOS 14; -activate replaces it.
+static void
+puglMendActivate(NSApplication* app)
+{
+  if ([app respondsToSelector:@selector(activate)]) {
+    [app performSelector:@selector(activate)];
+  } else {
+    [app activateIgnoringOtherApps:YES];
+  }
+}
+
+// Mend patch: a minimal menu bar for standalone apps (we had none at all), so
+// Cmd+Q, Cmd+H and Cmd+M work. Quit closes the key window as its close button
+// does, so the app still gets to ask about unsaved changes.
+static void
+puglMendAddMainMenu(NSApplication* app)
+{
+  if ([app mainMenu] != nil) {
+    return;
+  }
+
+  NSString* name = [[NSProcessInfo processInfo] processName];
+  NSMenu*   bar  = [[NSMenu new] autorelease];
+
+  NSMenuItem* appItem = [[NSMenuItem new] autorelease];
+  [bar addItem:appItem];
+  NSMenu* appMenu = [[NSMenu new] autorelease];
+  [appMenu addItemWithTitle:[@"Hide " stringByAppendingString:name]
+                     action:@selector(hide:)
+              keyEquivalent:@"h"];
+  [appMenu addItem:[NSMenuItem separatorItem]];
+  [appMenu addItemWithTitle:[@"Quit " stringByAppendingString:name]
+                     action:@selector(performClose:)
+              keyEquivalent:@"q"];
+  [appItem setSubmenu:appMenu];
+
+  NSMenuItem* windowItem = [[NSMenuItem new] autorelease];
+  [bar addItem:windowItem];
+  NSMenu* windowMenu = [[[NSMenu alloc] initWithTitle:@"Window"] autorelease];
+  [windowMenu addItemWithTitle:@"Minimize"
+                        action:@selector(performMiniaturize:)
+                 keyEquivalent:@"m"];
+  [windowMenu addItemWithTitle:@"Zoom" action:@selector(performZoom:) keyEquivalent:@""];
+  [windowItem setSubmenu:windowMenu];
+
+  [app setMainMenu:bar];
+  [app setWindowsMenu:windowMenu];
+}
+
 PuglWorldInternals*
 puglInitWorldInternals(PuglWorldType type, PuglWorldFlags PUGL_UNUSED(flags))
 {
@@ -1084,6 +1129,13 @@ puglInitWorldInternals(PuglWorldType type, PuglWorldFlags PUGL_UNUSED(flags))
     impl->autoreleasePool = [NSAutoreleasePool new];
 
     [impl->app setActivationPolicy:NSApplicationActivationPolicyRegular];
+
+    // Mend patch: we run our own event loop rather than [NSApp run], so tell
+    // AppKit the app has finished launching. Without this macOS never made
+    // it the active app: the menu bar kept showing the previous app (Finder)
+    // even while our window was in use.
+    [impl->app finishLaunching];
+    puglMendAddMainMenu(impl->app);
   }
 
   return impl;
@@ -1341,7 +1393,7 @@ puglRealize(PuglView* view)
     puglUpdateSizeHints(view);
 
     [window setContentView:impl->wrapperView];
-    [view->world->impl->app activateIgnoringOtherApps:YES];
+    puglMendActivate(view->world->impl->app);
     [window makeFirstResponder:impl->wrapperView];
     [window makeKeyAndOrderFront:window];
     [impl->window setIsVisible:NO];
@@ -1407,7 +1459,14 @@ puglShow(PuglView* view, const PuglShowCommand command)
   case PUGL_SHOW_PASSIVE:
     break;
   case PUGL_SHOW_RAISE:
-    [window orderFront:impl->wrapperView];
+    if (impl->window && view->world->type == PUGL_PROGRAM) {
+      // Mend patch: a standalone app's own window: make the app active and
+      // the window key, so it gets the keyboard and the menu bar
+      puglMendActivate(view->world->impl->app);
+      [window makeKeyAndOrderFront:impl->wrapperView];
+    } else {
+      [window orderFront:impl->wrapperView];
+    }
     break;
   case PUGL_SHOW_FORCE_RAISE:
     [window orderFrontRegardless];

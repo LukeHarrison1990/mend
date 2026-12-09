@@ -393,10 +393,9 @@ public:
         fSettingSize = true;
         fUI.setWindowSizeFromAUHost(width, height);
         fSettingSize = false;
-        // the UI may have kept its aspect ratio or minimum size: tell the host
-        const NSSize actual = NSMakeSize(fUI.getWidth() / scaleFactor, fUI.getHeight() / scaleFactor);
-        if (actual.width != size.width || actual.height != size.height)
-            setSize(fUI.getWidth(), fUI.getHeight());
+        // Not pushed back to the host if the UI kept its own aspect ratio or
+        // minimum size: hosts that lay out their own windows (Audacity) could
+        // then resize us again, and so on.
     }
 
 private:
