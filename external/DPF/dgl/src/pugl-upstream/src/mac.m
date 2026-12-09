@@ -1081,11 +1081,14 @@ puglMendActivate(NSApplication* app)
 static void
 puglMendAddMainMenu(NSApplication* app)
 {
-  if ([app mainMenu] != nil) {
-    return;
+  if ([app mainMenu] != nil && [[app mainMenu] numberOfItems] > 0) {
+    return; // the app has its own
   }
 
-  NSString* name = [[NSProcessInfo processInfo] processName];
+  NSString* name = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleName"];
+  if (![name isKindOfClass:[NSString class]] || [name length] == 0) {
+    name = [[NSProcessInfo processInfo] processName];
+  }
   NSMenu*   bar  = [[NSMenu new] autorelease];
 
   NSMenuItem* appItem = [[NSMenuItem new] autorelease];
@@ -1134,8 +1137,10 @@ puglInitWorldInternals(PuglWorldType type, PuglWorldFlags PUGL_UNUSED(flags))
     // AppKit the app has finished launching. Without this macOS never made
     // it the active app: the menu bar kept showing the previous app (Finder)
     // even while our window was in use.
-    [impl->app finishLaunching];
+    // (the menu first: after finishLaunching AppKit may already have put an
+    // empty one in place)
     puglMendAddMainMenu(impl->app);
+    [impl->app finishLaunching];
   }
 
   return impl;

@@ -139,11 +139,11 @@ puglMacGlCreate(PuglView* view)
 
   drawView->puglview = view;
   [drawView initWithFrame:[impl->wrapperView bounds]];
-  if (view->hints[PUGL_RESIZABLE]) {
-    [drawView setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
-  } else {
-    [drawView setAutoresizingMask:NSViewNotSizable];
-  }
+  // Mend patch: always fill the wrapper view. This was only done if the
+  // view was resizable when created, and DPF windows (the Mend editor) are
+  // made resizable afterwards: the window then grew (resize, full screen)
+  // while the drawing stayed its old size, cut off in one corner.
+  [drawView setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
 
   impl->drawView = drawView;
   return PUGL_SUCCESS;

@@ -353,7 +353,10 @@ void puglSetResizable(PuglView* const view, const bool resizable)
                          | (resizable ? NSResizableWindowMask : 0);
         [window setStyleMask:style];
     }
-    // FIXME use [view setAutoresizingMask:NSViewNotSizable] ?
+    // Mend patch: the drawing view always fills the wrapper (see mac_gl.m),
+    // so a window made resizable after it was created still redraws in full
+    if (view->impl->drawView != nil)
+        [view->impl->drawView setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
    #elif defined(DISTRHO_OS_WASM)
     puglUpdateSizeHints(view);
    #elif defined(DISTRHO_OS_WINDOWS)

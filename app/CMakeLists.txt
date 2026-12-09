@@ -28,6 +28,7 @@ if(MEND_BUILD_PLUGINS)
         src/main.cpp
         src/EditorWindow.cpp
     )
+    target_compile_definitions(MendEditor PRIVATE MEND_VERSION="${PROJECT_VERSION}")
     target_link_libraries(MendEditor PRIVATE mend-editor-engine mend-ui dgl-opengl dgl-opengl-definitions)
     target_include_directories(MendEditor PRIVATE "${PROJECT_SOURCE_DIR}/external/DPF/distrho")
     set_target_properties(MendEditor PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")

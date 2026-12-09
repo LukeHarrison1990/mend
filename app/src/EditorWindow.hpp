@@ -291,6 +291,7 @@ private:
     } prompt_;
     std::vector<Rect> promptButtons_;
     void drawPrompt();
+    void showAbout();
     void answerPrompt(int choice);
 
     std::string status_;

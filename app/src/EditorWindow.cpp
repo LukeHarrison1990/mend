@@ -356,19 +356,6 @@ void EditorWindow::drawHeader()
     fill();
     text(98 + lx, 31, 15.0f, theme::textDim(), ALIGN_LEFT | ALIGN_MIDDLE, "Editor");
 
-    if (doc_.isOpen()) {
-        const auto& a = doc_.audio();
-        std::string name = projectPath_.empty() ? doc_.displayName() : projectPath_.substr(projectPath_.find_last_of("/\\") + 1);
-        if (dirty())
-            name += "  \xe2\x80\xa2";
-        text(180 + lx, 24, 14.0f, theme::text(), ALIGN_LEFT | ALIGN_MIDDLE, name);
-        const std::string info = fmt("%.1f kHz", a.sampleRate / 1000.0) + "  \xc2\xb7  "
-            + (a.numChannels() == 1 ? std::string("mono") : a.numChannels() == 2 ? std::string("stereo")
-                                                                                    : fmt("%.0f channels", a.numChannels()))
-            + "  \xc2\xb7  " + timeString(static_cast<double>(a.numFrames()));
-        text(180 + lx, 41, 11.5f, theme::textDim(), ALIGN_LEFT | ALIGN_MIDDLE, info);
-    }
-
     const bool idle = !busy();
     float x = header_.w - 16;
     auto right = [&](float w, const char* label, bool en, bool primary, std::function<void()> fn) {
@@ -386,6 +373,71 @@ void EditorWindow::drawHeader()
         audioPanel_.open();
         repaint();
     });
+    right(70, "About", true, false, [this] { showAbout(); });
+
+    if (doc_.isOpen()) {
+        const auto& a = doc_.audio();
+        std::string name = projectPath_.empty() ? doc_.displayName() : projectPath_.substr(projectPath_.find_last_of("/\\") + 1);
+        if (dirty())
+            name += "  \xe2\x80\xa2";
+        // shortened with an ellipsis rather than running under the buttons
+        const float room = x - 12 - (180 + lx);
+        fontSize(14.0f);
+        const auto width = [this](const std::string& t) {
+            Rectangle<float> r;
+            return textBounds(0, 0, t.c_str(), nullptr, r);
+        };
+        if (room > 40 && width(name) > room) {
+            std::string cut = name;
+            while (!cut.empty() && width(cut + "\xe2\x80\xa6") > room) {
+                cut.pop_back();
+                while (!cut.empty() && (static_cast<unsigned char>(cut.back()) & 0xC0) == 0x80)
+                    cut.pop_back(); // whole UTF-8 characters
+            }
+            name = cut + "\xe2\x80\xa6";
+        }
+        text(180 + lx, 24, 14.0f, theme::text(), ALIGN_LEFT | ALIGN_MIDDLE, name);
+        const std::string info = fmt("%.1f kHz", a.sampleRate / 1000.0) + "  \xc2\xb7  "
+            + (a.numChannels() == 1 ? std::string("mono") : a.numChannels() == 2 ? std::string("stereo")
+                                                                                    : fmt("%.0f channels", a.numChannels()))
+            + "  \xc2\xb7  " + timeString(static_cast<double>(a.numFrames()));
+        text(180 + lx, 41, 11.5f, theme::textDim(), ALIGN_LEFT | ALIGN_MIDDLE, info);
+    }
+
+}
+
+void EditorWindow::showAbout()
+{
+#ifndef MEND_VERSION
+#define MEND_VERSION "dev"
+#endif
+#if defined(__APPLE__)
+    const char* system = "macOS";
+#elif defined(_WIN32)
+    const char* system = "Windows";
+#else
+    const char* system = "Linux";
+#endif
+#if (defined(__aarch64__) || defined(_M_ARM64)) && defined(__APPLE__)
+    const char* arch = "Apple silicon";
+#elif defined(__aarch64__) || defined(_M_ARM64)
+    const char* arch = "ARM64";
+#elif defined(__x86_64__) && defined(__APPLE__)
+    const char* arch = "Intel";
+#elif defined(__x86_64__) || defined(_M_X64)
+    const char* arch = "x86-64";
+#else
+    const char* arch = "";
+#endif
+    prompt_.active = true;
+    prompt_.title = std::string("Mend Editor ") + MEND_VERSION;
+    prompt_.message = std::string("Free, open-source audio repair. MIT licence.\n") + system
+                    + (arch[0] != '\0' ? std::string(" \xc2\xb7 ") + arch : std::string()) + " build\n\n"
+                    + "De-noise's Voice mode uses DeepFilterNet3 (MIT / Apache-2.0).\n"
+                      "github.com/LukeHarrison1990/mend";
+    prompt_.buttons = { "OK" };
+    prompt_.choose = nullptr;
+    repaint();
 }
 
 void EditorWindow::drawEmptyState()

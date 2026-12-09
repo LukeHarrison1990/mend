@@ -3,6 +3,24 @@
 All notable changes to Mend. Versions follow [Semantic Versioning](https://semver.org/);
 while below 1.0, minor versions may change plugin parameters.
 
+## 0.10.4 (2026-12-09)
+
+### Added
+- Editor: an **About** button showing the version, the system and the
+  processor it was built for (Apple silicon, Intel, x86-64, ARM64).
+
+### Fixed
+- macOS: resizing the editor or making it full screen still left the old
+  drawing cut off in one corner. The drawing view only stretched with the
+  window if the window was resizable when it was created, and the
+  editor's window is made resizable just afterwards. It now always fills
+  the window.
+- macOS: the menu bar was empty when the editor or a standalone app was
+  in front. AppKit put an empty menu in place before ours; ours (Hide,
+  Quit, Minimize, Zoom) now goes in first.
+- Editor: a long file name is shortened with an ellipsis rather than
+  running under the buttons.
+
 ## 0.10.3 (2026-12-09)
 
 ### Fixed
