@@ -14,6 +14,9 @@
 #define DISTRHO_PLUGIN_IS_RT_SAFE    1
 #define DISTRHO_PLUGIN_NUM_INPUTS    2
 #define DISTRHO_PLUGIN_NUM_OUTPUTS   2
+// Audio Unit hosts may also run it mono (Logic offers AUs on mono tracks only
+// when they support 1 in / 1 out). The plugin follows the count via ioChanged().
+#define DISTRHO_PLUGIN_EXTRA_IO      { 1, 1 },
 #define DISTRHO_PLUGIN_WANT_PROGRAMS 0
 #define DISTRHO_PLUGIN_WANT_STATE    0
 #define DISTRHO_UI_USE_NANOVG        1

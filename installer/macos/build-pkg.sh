@@ -32,8 +32,20 @@ component() { # id source-dir install-location
         /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" "$plist"
         i=$((i + 1))
     done
-    pkgbuild --root "$src" --component-plist "$plist" --identifier "audio.mend.$id" --version "$version" \
-        --install-location "$dest" "$work/pkgs/$id.pkg" >/dev/null
+    # Audio Units: macOS keeps a cache of installed AUs and their versions.
+    # Restarting its registrar makes hosts (Logic, GarageBand) see the new
+    # version straight away instead of the one it cached before.
+    if [ "$id" = au ]; then
+        mkdir -p "$work/scripts-au"
+        printf '%s\n' '#!/bin/sh' 'killall -9 AudioComponentRegistrar >/dev/null 2>&1 || true' 'exit 0' \
+            >"$work/scripts-au/postinstall"
+        chmod 755 "$work/scripts-au/postinstall"
+        pkgbuild --root "$src" --component-plist "$plist" --identifier "audio.mend.$id" --version "$version" \
+            --scripts "$work/scripts-au" --install-location "$dest" "$work/pkgs/$id.pkg" >/dev/null
+    else
+        pkgbuild --root "$src" --component-plist "$plist" --identifier "audio.mend.$id" --version "$version" \
+            --install-location "$dest" "$work/pkgs/$id.pkg" >/dev/null
+    fi
     return 0
 }
 

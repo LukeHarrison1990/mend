@@ -3,6 +3,18 @@
 All notable changes to Mend. Versions follow [Semantic Versioning](https://semver.org/);
 while below 1.0, minor versions may change plugin parameters.
 
+## 0.10.6 (2026-12-10)
+
+### Fixed
+- macOS, Audio Units: the plugins didn't appear in Logic Pro's or
+  GarageBand's plug-in menus on mono tracks. They only offered stereo
+  in and out, and Logic lists an Audio Unit on a mono track only if it
+  can run in mono. All of them except Centre Extract (which needs two
+  channels) now run in mono as well as stereo.
+- macOS installer: after an update, hosts could keep showing the
+  previous version of the Audio Units because macOS cached the old list.
+  The installer now makes macOS re-read it.
+
 ## 0.10.5 (2026-12-10)
 
 ### Fixed

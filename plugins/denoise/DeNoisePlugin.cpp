@@ -46,7 +46,7 @@ protected:
     const char* getMaker() const override { return "Mend"; }
     const char* getHomePage() const override { return "https://github.com/LukeHarrison1990/mend"; }
     const char* getLicense() const override { return "MIT"; }
-    uint32_t getVersion() const override { return d_version(0, 10, 5); }
+    uint32_t getVersion() const override { return d_version(0, 10, 6); }
 
     void initAudioPort(bool input, uint32_t index, AudioPort& port) override
     {
@@ -131,6 +131,13 @@ protected:
         profilePending_.store(false, std::memory_order_release);
     }
 
+    // Audio Units only: the host chose mono or stereo. Called while deactivated;
+    // activate() then prepares the processing for that many channels.
+    void ioChanged(uint16_t numInputs, uint16_t) override
+    {
+        channels_ = numInputs == 1 ? 1 : DISTRHO_PLUGIN_NUM_INPUTS;
+    }
+
     void activate() override { prepare(); }
     void sampleRateChanged(double) override { prepare(); }
     void bufferSizeChanged(uint32_t) override { prepare(); }
@@ -141,7 +148,7 @@ protected:
         if (settingsDirty_.exchange(false, std::memory_order_acquire))
             pushSettings();
         applyPendingProfile();
-        dsp_.process(inputs, outputs, DISTRHO_PLUGIN_NUM_INPUTS, static_cast<int>(frames));
+        dsp_.process(inputs, outputs, channels_, static_cast<int>(frames));
         const auto& sp = dsp_.spectral();
         values_[kHasProfile] = sp.hasLearnedProfile() ? 1.0f : 0.0f;
         values_[kReductionNow] = static_cast<float>(std::clamp(dsp_.reductionNowDb(), 0.0, 60.0));
@@ -149,7 +156,7 @@ protected:
             display_->publish(sp.displayInput(), sp.displayOutput(), sp.displayNoise(), sp.numBins(), sp.fftSize(),
                               sp.sampleRate());
         } else {
-            watch_.process(inputs, outputs, DISTRHO_PLUGIN_NUM_INPUTS, static_cast<int>(frames));
+            watch_.process(inputs, outputs, channels_, static_cast<int>(frames));
             if (watch_.fresh())
                 display_->publish(watch_.in, watch_.out, watch_.none, watch_.bins(), watch_.fftSize(), getSampleRate());
         }
@@ -226,7 +233,7 @@ private:
     {
         // Keep a learned profile across re-preparation (sample rate change).
         const std::string saved = dsp_.spectral().profileToString();
-        dsp_.prepare(getSampleRate(), DISTRHO_PLUGIN_NUM_INPUTS,
+        dsp_.prepare(getSampleRate(), channels_,
                      static_cast<int>(std::max<uint32_t>(getBufferSize(), 64)));
         if (!saved.empty())
             dsp_.spectral().profileFromString(saved);
@@ -253,6 +260,7 @@ private:
 
     float values_[kParamCount] = {};
     std::atomic<bool> settingsDirty_ { false };
+    int channels_ = DISTRHO_PLUGIN_NUM_INPUTS; // 1 when an AU host runs it mono
     mutable std::mutex profileMutex_;
     std::string pendingProfile_;
     std::atomic<bool> profilePending_ { false };

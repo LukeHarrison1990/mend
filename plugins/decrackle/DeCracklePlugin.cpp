@@ -31,7 +31,7 @@ protected:
     const char* getMaker() const override { return "Mend"; }
     const char* getHomePage() const override { return "https://github.com/LukeHarrison1990/mend"; }
     const char* getLicense() const override { return "MIT"; }
-    uint32_t getVersion() const override { return d_version(0, 10, 5); }
+    uint32_t getVersion() const override { return d_version(0, 10, 6); }
 
     void initAudioPort(bool input, uint32_t index, AudioPort& port) override
     {
@@ -53,6 +53,13 @@ protected:
         settingsDirty_.store(true, std::memory_order_release);
     }
 
+    // Audio Units only: the host chose mono or stereo. Called while deactivated;
+    // activate() then prepares the processing for that many channels.
+    void ioChanged(uint16_t numInputs, uint16_t) override
+    {
+        channels_ = numInputs == 1 ? 1 : DISTRHO_PLUGIN_NUM_INPUTS;
+    }
+
     void activate() override { prepare(); }
     void sampleRateChanged(double) override { prepare(); }
 
@@ -61,7 +68,7 @@ protected:
         const mend::ScopedNoDenormals noDenormals;
         if (settingsDirty_.exchange(false, std::memory_order_acquire))
             pushSettings();
-        dsp_.process(inputs, outputs, DISTRHO_PLUGIN_NUM_INPUTS, static_cast<int>(frames));
+        dsp_.process(inputs, outputs, channels_, static_cast<int>(frames));
         values_[kInputLevel] = smoothLevel(values_[kInputLevel], blockLevel(inputs, frames));
         values_[kOutputLevel] = smoothLevel(values_[kOutputLevel], blockLevel(outputs, frames));
     }
@@ -69,7 +76,7 @@ protected:
 private:
     void prepare()
     {
-        dsp_.prepare(getSampleRate(), DISTRHO_PLUGIN_NUM_INPUTS);
+        dsp_.prepare(getSampleRate(), channels_);
         pushSettings();
         setLatency(static_cast<uint32_t>(dsp_.latency()));
     }
@@ -86,12 +93,12 @@ private:
     float blockLevel(const float* const* x, uint32_t frames)
     {
         double sum = 0.0;
-        for (int c = 0; c < DISTRHO_PLUGIN_NUM_INPUTS; ++c)
+        for (int c = 0; c < channels_; ++c)
             for (uint32_t i = 0; i < frames; ++i) {
                 const double v = x[c][i];
                 sum += v * v;
             }
-        const double ms = sum / (DISTRHO_PLUGIN_NUM_INPUTS * static_cast<double>(frames > 0 ? frames : 1));
+        const double ms = sum / (channels_ * static_cast<double>(frames > 0 ? frames : 1));
         return static_cast<float>(10.0 * std::log10(ms + 1e-12));
     }
     static float smoothLevel(float prev, float now)
@@ -102,6 +109,7 @@ private:
 
     float values_[kParamCount] = {};
     std::atomic<bool> settingsDirty_ { false };
+    int channels_ = DISTRHO_PLUGIN_NUM_INPUTS; // 1 when an AU host runs it mono
     mend::DeClick dsp_;
 
     DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(DeCracklePlugin)
