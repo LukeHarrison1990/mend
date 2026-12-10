@@ -1074,6 +1074,9 @@ public:
             {
                 std::memcpy(outData, &fUserPresetData, sizeof(AUPreset));
             }
+            // Mend patch: the host owns (and releases) the name it gets back
+            if (static_cast<AUPreset*>(outData)->presetName != nullptr)
+                CFRetain(static_cast<AUPreset*>(outData)->presetName);
             return noErr;
 
        #if DISTRHO_PLUGIN_WANT_MIDI_AS_MPE
@@ -1532,13 +1535,11 @@ public:
                 else
                 {
                     fCurrentProgram = presetNumber;
-                    CFRelease(fUserPresetData.presetName);
-                    std::memcpy(&fUserPresetData, inData, sizeof(AUPreset));
+                    setUserPreset(*static_cast<const AUPreset*>(inData));
                 }
                #else
                 DISTRHO_SAFE_ASSERT_INT_RETURN(presetNumber < 0, presetNumber, kAudioUnitErr_InvalidPropertyValue);
-                CFRelease(fUserPresetData.presetName);
-                std::memcpy(&fUserPresetData, inData, sizeof(AUPreset));
+                setUserPreset(*static_cast<const AUPreset*>(inData));
                #endif
             }
             return noErr;
@@ -2478,6 +2479,23 @@ private:
 
     // ----------------------------------------------------------------------------------------------------------------
 
+    // Mend patch: AUPreset's name is a CFString owned by whoever made it. The
+    // host may release it as soon as setting the preset returns (Audacity
+    // does), and may pass none, so keep a reference of our own. Before this
+    // the stored name could be freed or null by the time the state was saved,
+    // and CoreFoundation stopped the host (seen in Audacity on adding any
+    // Mend plugin as a realtime effect).
+    void setUserPreset(const AUPreset& preset)
+    {
+        const CFStringRef oldName = fUserPresetData.presetName;
+        fUserPresetData.presetNumber = preset.presetNumber;
+        fUserPresetData.presetName = preset.presetName != nullptr
+                                   ? static_cast<CFStringRef>(CFRetain(preset.presetName))
+                                   : CFSTR("");
+        if (oldName != nullptr)
+            CFRelease(oldName);
+    }
+
     CFMutableDictionaryRef retrieveClassInfo()
     {
         CFMutableDictionaryRef clsInfo = CFDictionaryCreateMutable(nullptr,
@@ -2522,7 +2540,8 @@ private:
         else
        #endif
         {
-            CFDictionarySetValue(clsInfo, CFSTR(kAUPresetNameKey), fUserPresetData.presetName);
+            CFDictionarySetValue(clsInfo, CFSTR(kAUPresetNameKey),
+                                 fUserPresetData.presetName != nullptr ? fUserPresetData.presetName : CFSTR(""));
         }
 
         if (const CFMutableDictionaryRef data = CFDictionaryCreateMutable(nullptr,

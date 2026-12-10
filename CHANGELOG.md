@@ -3,6 +3,16 @@
 All notable changes to Mend. Versions follow [Semantic Versioning](https://semver.org/);
 while below 1.0, minor versions may change plugin parameters.
 
+## 0.10.5 (2026-12-10)
+
+### Fixed
+- macOS, Audio Units: adding any Mend plugin as a realtime effect in
+  Audacity crashed Audacity. When a host set the current preset, the
+  plugin kept the host's preset name without holding a reference to it
+  (and handed it back without one too), so by the time the plugin's
+  state was saved the name could be freed or missing, and macOS stopped
+  the host. The plugin now keeps its own reference.
+
 ## 0.10.4 (2026-12-09)
 
 ### Added
