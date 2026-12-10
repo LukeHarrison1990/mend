@@ -3,6 +3,21 @@
 All notable changes to Mend. Versions follow [Semantic Versioning](https://semver.org/);
 while below 1.0, minor versions may change plugin parameters.
 
+## 0.10.7 (2026-12-10)
+
+### Changed
+- Voice: five more microphone profiles are now built from the maker's
+  published frequency response instead of estimated: RØDE NT1 (5th
+  generation), RØDE PodMic (at its 100 mm speaking distance), RØDE
+  NT-USB, Blue Yeti Nano (cardioid) and Samson Q2U (whose chart is flat,
+  so its profile no longer changes the tone). The README lists the
+  sources. Only the Samson G-Track Pro and Blue Yeti X remain estimates
+  among the named models: their manuals give no chart.
+
+### Fixed
+- macOS: the editor's keyboard shortcuts (open, save, export, render,
+  undo, select all) answered only to Ctrl; Cmd now works too.
+
 ## 0.10.6 (2026-12-10)
 
 ### Fixed

@@ -1803,7 +1803,12 @@ bool EditorWindow::onKeyboard(const KeyboardEvent& ev)
         repaint();
         return true;
     }
+#ifdef __APPLE__
+    // Cmd on a Mac (Ctrl still works too, as it always has).
+    const bool ctrl = (ev.mod & (kModifierControl | kModifierSuper)) != 0;
+#else
     const bool ctrl = (ev.mod & kModifierControl) != 0;
+#endif
     const bool shift = (ev.mod & kModifierShift) != 0;
     uint k = ev.key;
     if (ctrl && k >= 1 && k <= 26)

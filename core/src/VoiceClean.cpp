@@ -52,10 +52,11 @@ constexpr VoiceClean::MicProfile kMics[] = {
     { "Electro-Voice RE20",         "Studio",    70,  { pk(9000, -1.5, 1.2), kNone, kNone, kNone },                        55, 50, 55 },
     // [chart] flat to 3 kHz, then a plateau about +4 dB from 6 to 16 kHz
     { "Neumann TLM 103",            "Studio",    75,  { hs(5000, -3.5), kNone, kNone, kNone },                             45, 45, 45 },
-    // [estimate]
-    { "RODE NT1",                   "Studio",    75,  { pk(10000, -1.0, 1.0), kNone, kNone, kNone },                       40, 45, 45 },
-    // [estimate] dark end-address dynamic
-    { "RODE PodMic",                "Studio",    80,  { pk(280, -1.0, 1.0), pk(4000, 1.5, 0.8), hs(9000, 1.5), kNone },    60, 50, 55 },
+    // [chart] (5th generation) flat to 3 kHz, about +3 dB at 6-8 kHz, peak about +4.5 dB near 11.5 kHz
+    { "RODE NT1",                   "Studio",    75,  { pk(6000, -2.0, 1.4), pk(11500, -4.0, 1.2), kNone, kNone },         40, 45, 45 },
+    // [chart] (at 100 mm, the speaking distance) +4.5 dB proximity bump near 130 Hz, rising
+    // from 2 kHz to a +5-6 dB plateau at 6-11 kHz, falling steeply above 13 kHz
+    { "RODE PodMic",                "Studio",    80,  { pk(130, -4.5, 1.1), hs(2800, -4.0), pk(9200, -1.0, 2.4), kNone }, 50, 50, 50 },
     // [chart] flat 100 Hz-1 kHz, presence peak about +8 dB near 4.5 kHz, +5 dB at 8-15 kHz
     { "Sennheiser MD 421",          "Studio",    90,  { pk(4500, -5.0, 0.9), pk(11000, -3.0, 1.0), kNone, kNone },         40, 50, 55 },
     // [chart] flat 100 Hz-1 kHz, +5 dB presence peak at 4.5-6 kHz, +4 dB at 10 kHz
@@ -69,16 +70,16 @@ constexpr VoiceClean::MicProfile kMics[] = {
     { "Blue Snowball iCE",          "USB",       90,  { ls(600, 4.0), pk(5000, 2.5, 1.0), kNone, kNone },                  50, 50, 40 },
     // [chart] cardioid: about -9 dB at 50 Hz, -2 dB dip at 2.5-3 kHz, -3 dB at 15 kHz
     { "Blue Yeti",                  "USB",       85,  { ls(120, 2.0), pk(2800, 2.0, 1.2), hs(12000, 2.5), kNone },         50, 50, 50 },
-    // [estimate]
-    { "Blue Yeti Nano",             "USB",       85,  { pk(3000, 1.0, 1.2), kNone, kNone, kNone },                         50, 50, 50 },
-    // [estimate]
+    // [chart] cardioid: -3 dB at 100 Hz, -2.5 dB dip around 2.2 kHz, +1 dB near 6 kHz, -2 dB at 14 kHz
+    { "Blue Yeti Nano",             "USB",       85,  { ls(140, 3.0), pk(2300, 2.5, 1.3), pk(5800, -1.0, 1.4), hs(11000, 2.0) }, 50, 50, 50 },
+    // [estimate] (the manual lists the range but gives no chart)
     { "Blue Yeti X",                "USB",       80,  { pk(6000, -1.0, 1.4), kNone, kNone, kNone },                        45, 50, 50 },
-    // [estimate]
-    { "RODE NT-USB",                "USB",       80,  { pk(300, -1.0, 1.0), pk(10000, -1.0, 1.0), kNone, kNone },          45, 50, 50 },
-    // [estimate]
+    // [chart] flat to 2 kHz, presence peak about +8 dB near 5.3 kHz, back to +1 dB by 10 kHz
+    { "RODE NT-USB",                "USB",       80,  { pk(5400, -5.0, 0.8), ls(240, 1.0), kNone, kNone },                 50, 50, 50 },
+    // [estimate] (the manual lists the range but gives no chart)
     { "Samson G-Track Pro",         "USB",       85,  { pk(400, -1.5, 1.0), pk(4000, 1.0, 0.9), kNone, kNone },            55, 50, 55 },
-    // [estimate] handheld dynamic, close-worked
-    { "Samson Q2U",                 "USB",       90,  { ls(180, -1.0), pk(3500, 1.0, 0.9), hs(9000, 1.5), kNone },         55, 55, 55 },
+    // [chart] within about 1 dB from 100 Hz to 15 kHz (falls away below 80 Hz): no correction needed
+    { "Samson Q2U",                 "USB",       90,  { kNone, kNone, kNone, kNone },                                      55, 55, 55 },
     // [estimate] typical inexpensive USB condenser: boxy, edgy
     { "Budget USB microphone",      "USB",      100,  { pk(450, -1.5, 0.9), pk(3000, 1.0, 0.9), pk(7000, -1.0, 1.5), kNone }, 55, 55, 55 },
     // [chart] rolls off below about 200 Hz, flat to 8 kHz, falling above 10 kHz

@@ -423,11 +423,20 @@ Profiles built from the manufacturer's published on-axis frequency response
 | Audio-Technica AT2020USB+ | Flat, +2 dB near 10 kHz (chart published for the AT2020USB) | [A-T chart via RecordingHacks](https://recordinghacks.com/microphones/Audio-Technica/AT2020-USB) |
 | Blue Snowball iCE | Lows 4–5 dB under 1 kHz, dip around 5 kHz (chart for the Snowball's cardioid mode) | [Blue chart via RecordingHacks](https://recordinghacks.com/microphones/Blue-Microphones/Snowball) |
 | Blue Yeti | Cardioid: −2 dB dip at 2.5–3 kHz, −3 dB at 15 kHz | [Blue chart via RecordingHacks](https://recordinghacks.com/microphones/Blue-Microphones/Yeti) |
+| Blue Yeti Nano | Cardioid: −3 dB at 100 Hz, −2.5 dB dip around 2.2 kHz, +1 dB near 6 kHz | [Yeti Nano quick start guide, p. 6](https://manualshive.com/en/manual/blue/yeti-nano/2775363?page=6) |
+| RØDE NT1 | 5th generation: flat to 3 kHz, about +3 dB at 6–8 kHz, +4.5 dB near 11.5 kHz | [RØDE NT1 5th Generation datasheet](https://edge.rode.com/pdf/products/1183/NT1%205th%20GEN_Datasheet.pdf) |
+| RØDE PodMic | At 100 mm: +4.5 dB near 130 Hz (proximity), rising to +5–6 dB at 6–11 kHz | [RØDE PodMic datasheet](https://edge.rode.com/pdf/products/108/PodMic_Datasheet_FA.pdf) |
+| RØDE NT-USB | Flat to 2 kHz, presence peak about +8 dB near 5.3 kHz | [RØDE NT-USB manual, specifications](https://www.manualsdir.com/manuals/740933/rode-microphones-nt-usb.html?page=3) |
+| Samson Q2U | Within about 1 dB from 100 Hz to 15 kHz, so no correction | [Samson Q2U owner's manual](https://www.manualslib.tech/en-gb/guide/769608/samson-q2u-manual.html) |
 
-The rest are estimates: no published response chart could be found (RØDE
-NT1, PodMic and NT-USB; Samson G-Track Pro and Q2U; Blue Yeti Nano and Yeti
-X; earbuds and phones), or they describe a kind of microphone rather than a
-model (laptop, headset, lapel, shotgun, budget USB). Their corrections are
+The PodMic's datasheet shows the response at 1 m and at 100 mm; the profile
+uses the 100 mm curve, the distance it's spoken into. The NT1 profile follows
+the chart for the current (5th generation) model.
+
+The rest are estimates: no published response chart could be found (Samson
+G-Track Pro and Blue Yeti X, whose manuals give only the frequency range;
+earbuds and phones), or they describe a kind of microphone rather than a model
+(laptop, headset, lapel, shotgun, budget USB). Their corrections are
 kept gentle, 2 dB at most, so a wrong guess can't do much harm. Published
 charts describe a typical unit at a set distance, so your microphone, its
 distance from the mouth and the room will differ: the profiles are a
