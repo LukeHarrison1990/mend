@@ -7,7 +7,7 @@
 
 <p align="center">
   <b>Free, open-source audio repair and restoration.</b><br>
-  A spectral editor and thirteen repair plugins for Windows, macOS and Linux.
+  A spectral editor and fourteen repair plugins for Windows, macOS and Linux.
 </p>
 
 <p align="center">
@@ -33,9 +33,9 @@ All the DSP is written from scratch in plain C++ and shared by all three.
 
 **Website:** [lukeharrison1990.github.io/mend](https://lukeharrison1990.github.io/mend/)
 
-> **Status:** early but usable (0.8). Tested on Windows and Linux; the macOS
-> build compiles in CI but hasn't been tried on a real Mac yet. Feedback and
-> bug reports are very welcome.
+> **Status:** early but usable (0.10). Tested on Windows, Linux and macOS
+> (Apple silicon, macOS 26 Tahoe). Feedback and bug reports are very
+> welcome.
 
 ## Download
 
@@ -209,7 +209,10 @@ patchbay instead; otherwise they use PulseAudio or ALSA through the same
 panel.
 
 Tested hosts: Cakewalk Sonar and Audacity 4 (Windows and Linux), with
-display scaling from 100% to 225%.
+display scaling from 100% to 225%, and Logic Pro and Audacity 3 (macOS,
+Audio Units). In Logic, Centre Extract appears only on stereo tracks,
+because it needs two channels; the other tools work on mono and stereo
+tracks.
 
 Knobs work the same in every tool: drag up and down, hold Shift for fine
 control, use the scroll wheel, or double-click to reset.
